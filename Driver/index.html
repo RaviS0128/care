@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Bus Driver - Live Tracking</title>
+<style>
+  :root{--bg:#0f172a;--card:#172033;--text:#e6ecf8;--muted:#8793b0;--accent:#2dd4a7;--bad:#f87171;--warn:#fbbf24;--line:#26324b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,Roboto,Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:480px;margin:0 auto;padding:18px}
+  h1{font-size:20px;margin:6px 0 2px}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;color:#b8c4e0;margin:0 0 6px}
+  input,select{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .btn{width:100%;height:56px;border:0;border-radius:14px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;margin-top:12px}
+  .go{background:var(--accent);color:#06251d}
+  .stop{background:rgba(248,113,113,.15);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .row:last-child{border:0}.row span:first-child{color:var(--muted)}
+  .pill{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:700;font-size:14px}
+  .p-off{background:rgba(148,163,184,.16);color:#94a3b8}.p-on{background:rgba(45,212,167,.16);color:var(--accent)}.p-bad{background:rgba(248,113,113,.16);color:var(--bad)}.p-wait{background:rgba(251,191,36,.16);color:var(--warn)}
+  .note{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .warn{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+  #err{color:var(--bad);min-height:20px;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚌 Bus Driver</h1>
+  <p class="sub">Share the bus location with parents while the trip is running.</p>
+
+  <div class="warn">Keep this page <b>open</b> and the phone screen <b>on</b> during the trip. Turn off battery saver for your browser. Do not close the tab.</div>
+
+  <div class="card" id="setup">
+    <label for="token">Bus token (given by the school)</label>
+    <input id="token" type="password" autocomplete="off" placeholder="Paste the token here">
+    <div style="height:12px"></div>
+    <label for="dir">Trip</label>
+    <select id="dir">
+      <option value="MORNING">Morning (home to school)</option>
+      <option value="EVENING">Evening (school to home)</option>
+      <option value="OTHER">Other</option>
+    </select>
+    <button class="btn go" id="start">Start trip</button>
+    <div id="err"></div>
+  </div>
+
+  <div class="card" id="live" style="display:none">
+    <div style="margin-bottom:8px"><span id="state" class="pill p-wait">Starting...</span></div>
+    <div class="row"><span>Last sent</span><span id="sent">-</span></div>
+    <div class="row"><span>Points sent</span><span id="count">0</span></div>
+    <div class="row"><span>GPS accuracy</span><span id="acc">-</span></div>
+    <div class="row"><span>Speed</span><span id="spd">-</span></div>
+    <div class="row"><span>Screen stays on</span><span id="wake">-</span></div>
+    <button class="btn stop" id="end">End trip</button>
+    <p class="note">Press "End trip" when you reach the school or the last stop. Location is shared only while a trip is running.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API = '/Bus/BusIngest.ashx', EVERY_MS = 10000;
+  var $ = function (id) { return document.getElementById(id); };
+  var watchId = null, timer = null, wake = null, latest = null, lastSentTs = 0, sentCount = 0, token = '', busy = false, running = false;
+
+  try { var saved = localStorage.getItem('busToken'); if (saved) $('token').value = saved; } catch (e) {}
+
+  function setState(cls, text) { var s = $('state'); s.className = 'pill ' + cls; s.textContent = text; }
+  function err(t) { $('err').textContent = t || ''; }
+  function post(data) {
+    var body = new URLSearchParams(data); body.set('token', token);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body, cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { j.http = r.status; return j; }); });
+  }
+  function holdScreen() {
+    if (!('wakeLock' in navigator)) { $('wake').textContent = 'Not supported'; return; }
+    navigator.wakeLock.request('screen').then(function (l) { wake = l; $('wake').textContent = 'Yes'; l.addEventListener('release', function () { $('wake').textContent = 'No'; }); })
+      .catch(function () { $('wake').textContent = 'No'; });
+  }
+  function release() { if (wake) { try { wake.release(); } catch (e) {} wake = null; } }
+
+  function onPos(p) {
+    latest = p;
+    $('acc').textContent = Math.round(p.coords.accuracy) + ' m';
+    $('spd').textContent = p.coords.speed != null && !isNaN(p.coords.speed) ? Math.round(p.coords.speed * 3.6) + ' km/h' : '-';
+  }
+  function onPosErr(e) {
+    var m = e.code === 1 ? 'Location permission is blocked. Allow location for this site.' : e.code === 2 ? 'GPS signal not available.' : 'GPS timeout. Trying again...';
+    setState('p-bad', m);
+  }
+  function sendNow() {
+    // A bus waiting at a signal gives no new GPS fix. Keep sending the last known place while the fix is under 2 minutes old.
+    if (!running || busy || !latest || (Date.now() - latest.timestamp) > 120000) return;
+    busy = true; var p = latest;
+    post({
+      action: 'ping', lat: p.coords.latitude, lng: p.coords.longitude,
+      speed: p.coords.speed != null && !isNaN(p.coords.speed) ? (p.coords.speed * 3.6).toFixed(1) : '',
+      heading: p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : '',
+      acc: p.coords.accuracy, ts: p.timestamp
+    }).then(function (j) {
+      busy = false;
+      if (j.http === 401) { setState('p-bad', 'Token not valid. Ask the school for a new one.'); stopAll(false); return; }
+      if (j.code === 2) { setState('p-bad', 'Trip was ended. Start the trip again.'); stopAll(false); return; }
+      sentCount++; $('count').textContent = sentCount; $('sent').textContent = new Date().toLocaleTimeString();
+      setState('p-on', 'Sharing location');
+    }).catch(function () { busy = false; setState('p-bad', 'No internet. Will retry...'); });
+  }
+  function begin() {
+    running = true; sentCount = 0; lastSentTs = 0; latest = null;
+    $('setup').style.display = 'none'; $('live').style.display = ''; setState('p-wait', 'Waiting for GPS...');
+    watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    timer = setInterval(sendNow, EVERY_MS);
+    holdScreen();
+  }
+  function stopAll(showSetup) {
+    running = false;
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    if (timer) { clearInterval(timer); timer = null; }
+    release();
+    if (showSetup) { $('live').style.display = 'none'; $('setup').style.display = ''; }
+  }
+
+  $('start').onclick = function () {
+    err('');
+    token = $('token').value.trim();
+    if (token.length < 20) { err('Paste the bus token first.'); return; }
+    if (!('geolocation' in navigator)) { err('This phone or browser has no location support.'); return; }
+    $('start').disabled = true;
+    post({ action: 'start', dir: $('dir').value }).then(function (j) {
+      $('start').disabled = false;
+      if (j.http === 401) { err('Token not valid. Ask the school for a new one.'); return; }
+      if (j.http === 403) { err('This page must be opened with https://'); return; }
+      if (j.code !== 0) { err(j.msg || 'Could not start the trip.'); return; }
+      try { localStorage.setItem('busToken', token); } catch (e) {}
+      begin();
+    }).catch(function () { $('start').disabled = false; err('No internet connection.'); });
+  };
+  $('end').onclick = function () {
+    if (!confirm('End this trip? Parents will stop seeing the bus.')) return;
+    $('end').disabled = true;
+    post({ action: 'end' }).then(function () { $('end').disabled = false; stopAll(true); })
+      .catch(function () { $('end').disabled = false; err('Could not reach the server. Trip may still be active.'); });
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && running) { holdScreen(); sendNow(); } });
+  window.addEventListener('beforeunload', function (e) { if (running) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+</body>
+</html>

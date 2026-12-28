@@ -1,0 +1,423 @@
+﻿<%@ Master Language="VB" CodeFile="MasterPage.master.vb" Inherits="Student_MasterPage" %>
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OsrStudentCare - Student Panel</title>
+
+    <%-- Purana CSS rakha hai taaki baaki pages ke forms/grids na toote; naya style uske baad load hota hai --%>
+    <link href="/css/style.default.css" rel="stylesheet" />
+
+    <style>
+        :root{--side:#0b1120;--bg:#0f172a;--card:#172033;--card2:#1d2940;--text:#e6ecf8;--muted:#8793b0;--accent:#2dd4a7;--accent2:#60a5fa;--warn:#fbbf24;--bad:#f87171;--line:#26324b;--r:12px}
+        *{box-sizing:border-box}
+        body.osr{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,Roboto,Arial,sans-serif}
+        .osr a:focus-visible,.osr button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+        /* ---------- Font fix: purani CSS headings/strong par serif font laga deti hai ---------- */
+        .osr h1,.osr h2,.osr h3,.osr h4,.osr h5,.osr h6,.osr strong,.osr b,.osr th,.osr label,.osr .btn{font-family:inherit}
+
+        /* ---------- Sidebar ---------- */
+        .osr-side{position:fixed;top:0;left:0;bottom:0;width:262px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:1030;transition:transform .25s}
+        .osr-logo{padding:16px 18px;display:flex;align-items:center;gap:10px;color:#fff;font-size:18px;font-weight:700}
+        .osr-logo img{height:36px;width:auto;border-radius:8px;background:#fff;padding:2px}
+        .osr-nav{flex:1;overflow-y:auto;padding:4px 12px 24px}
+        .osr-nav a,.osr-grp>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:8px;border:0;background:none;color:#8b97b5;text-align:left;text-decoration:none;cursor:pointer;font:inherit}
+        .osr-nav a:hover,.osr-grp>button:hover{color:#fff;text-decoration:none}
+        .osr-grp>button::after{content:"\203A";margin-left:auto;transition:transform .2s}
+        .osr-grp.open>button::after{transform:rotate(90deg)}
+        .osr-grp.open>button{color:#fff}
+        .osr-sub{display:none;margin:2px 0 6px 18px;padding-left:8px;border-left:1px solid var(--line)}
+        .osr-grp.open>.osr-sub{display:block}
+        .osr-sub a{padding:6px 10px;font-size:13px}
+        .osr-nav a.on{background:#12342f;color:var(--accent);font-weight:600}
+        .osr-ov{display:none}
+
+        /* ---------- Main ---------- */
+        .osr-main{margin-left:262px;min-height:100vh}
+        .osr-top{position:sticky;top:0;z-index:1020;display:flex;align-items:center;gap:12px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+        .osr-burger{display:none;background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:18px;padding:4px 10px}
+        .osr-title{margin:0;font-size:20px;font-weight:600;color:var(--text)}
+        .osr-user{margin-left:auto;position:relative}
+        .osr-user>button{display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;color:var(--text);cursor:pointer}
+        .osr-user>button i{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#06251d;font-style:normal;font-weight:700}
+        .osr-menu{display:none;position:absolute;right:0;top:46px;min-width:160px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+        .osr-menu.show{display:block}
+        .osr-menu a{display:block;padding:8px 12px;border-radius:6px;color:var(--text)}
+        .osr-menu a:hover{background:var(--card);text-decoration:none}
+        .osr-content{padding:24px;max-width:1500px;color:var(--text)}
+
+        /* ---------- Dashboard widgets ---------- */
+        .d-grid{display:grid;gap:16px;margin-bottom:16px}
+        .d-kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+        .d-cols{grid-template-columns:repeat(12,1fr)}
+        .d-8{grid-column:span 8}.d-6{grid-column:span 6}.d-4{grid-column:span 4}
+        .d-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+        .d-card h3{font-size:15px;margin:0 0 12px;color:var(--text);display:flex;justify-content:space-between}
+        .d-card h3 span{font-size:12px;font-weight:400;color:var(--muted)}
+        .d-kpi{display:flex;gap:14px;align-items:center}
+        .d-ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.06)}
+        .d-kpi small{display:block;color:var(--muted)}
+        .d-kpi strong{font-size:26px;line-height:1.1}
+        .d-chart{position:relative;height:260px}
+        .d-list{list-style:none;margin:0;padding:0}
+        .d-list li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+        .d-list li:last-child{border:0}
+        .d-list small{color:var(--muted)}
+        .d-tag{margin-left:auto;height:fit-content;font-size:11px;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap}
+        .d-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .d-quick a{display:block;text-align:center;padding:14px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+        .d-quick a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+
+        /* ---------- Purane pages ko dark theme me readable rakhne ke liye ---------- */
+        .osr-content label,.osr-content h1,.osr-content h2,.osr-content h3,.osr-content h4,.osr-content td,.osr-content th{color:var(--text)}
+        .osr-content a{color:var(--accent2)}
+        .osr-content .form-control,.osr-content input[type=text],.osr-content input[type=password],.osr-content input[type=number],.osr-content input[type=date],.osr-content select,.osr-content textarea{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+        .osr-content table{color:var(--text)}
+        .osr-content th{background:var(--card2)}
+        .osr-content td,.osr-content th{border-color:var(--line)!important}
+        .osr-content .table-striped>tbody>tr:nth-of-type(odd){background:rgba(255,255,255,.03)}
+        .osr-content .panel,.osr-content .well,.osr-content .modal-content{background:var(--card);color:var(--text);border-color:var(--line)}
+        .osr-content .btn-primary{background:var(--accent);border-color:var(--accent);color:#06251d}
+        .table1{width:100%;overflow:auto}
+        .div1,.div2{width:100%;background:var(--card);min-height:300px}
+        .cl-color td lable{color:#fff!important}
+
+        /* ---------- Form / list components (inner pages) ---------- */
+        .osr-page{max-width:1150px}
+        .osr-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:18px}
+        .osr-card .osr-h{margin:0 0 18px;font-size:15px;font-weight:600;color:var(--text)}
+        .osr-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 22px}
+        .osr-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+        .osr-f.full{grid-column:1/-1}
+        .osr-f>label{margin:0;font-size:13px;font-weight:600;color:#b8c4e0}
+        .osr-card .form-control,.osr-card select,.osr-card textarea{width:100%!important;max-width:100%}
+        .osr-card .form-control,.osr-card select{height:42px;border-radius:10px;box-shadow:none}
+        .osr-card textarea{border-radius:10px;padding:10px 12px}
+        .osr-card .form-control:focus,.osr-card select:focus,.osr-card textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,212,167,.18);outline:none}
+        .osr-card input[type=file]{width:100%;padding:8px;border:1px dashed var(--line);border-radius:10px;background:var(--bg);color:var(--muted)}
+        .osr-card input[type=file]::file-selector-button{margin-right:12px;padding:6px 14px;border:0;border-radius:8px;background:var(--card2);color:var(--text);cursor:pointer}
+        .osr-chk{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;min-height:42px}
+        .osr-chk label{margin:0 0 0 6px;font-weight:400;color:var(--text)}
+        .osr-chk input,.osr-tw input[type=checkbox],.osr-tw input[type=radio]{accent-color:var(--accent);width:16px;height:16px;vertical-align:middle}
+        .osr-hint{color:var(--muted);font-size:12px}
+        .osr-val{min-height:42px;display:flex;align-items:center;color:var(--text)}
+        .osr-editor{border-radius:10px;overflow:hidden;background:#fff}
+        .osr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+        .osr-msg{font-weight:600;color:var(--accent)}
+        .osr-content .btn{border-radius:10px;padding:9px 22px;font-weight:600}
+        .osr-content .btn-default{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+        .osr-content .btn-default:hover{border-color:var(--accent);color:var(--accent)}
+        .osr-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 0 10px;color:var(--muted)}
+        .osr-pager a,.osr-pager span{display:inline-block;min-width:30px;padding:3px 9px;margin:0 2px;border:1px solid var(--line);border-radius:7px;color:var(--text);text-align:center;text-decoration:none}
+        .osr-pager a:hover{border-color:var(--accent);color:var(--accent)}
+        .osr-tw{padding:0;overflow:auto}
+        .osr-tw .table{width:100%;margin:0;background:transparent}
+        .osr-tw .table>thead>tr>th{padding:12px 14px;background:var(--card2);border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+        .osr-tw .table>tbody>tr>td,.osr-tw .table>tbody>tr>th{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}
+        .osr-tw .table>tbody>tr:hover{background:rgba(255,255,255,.04)}
+        .osr-scroll{max-height:240px;overflow:auto}
+        .osr-card .osr-scroll{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+        .osr-ico{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.06);font-size:14px;transition:background .15s}
+        .osr-e:hover{background:rgba(96,165,250,.25)}
+        .osr-d:hover{background:rgba(248,113,113,.25)}
+        .osr-gr{width:110px!important}
+
+        /* ---------- Attendance / report extras ---------- */
+        .osr-content .btn-danger{background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5);color:#fca5a5}
+        .osr-content .btn-danger:hover{background:rgba(248,113,113,.28);color:#fff}
+        .osr-tw tr[bgcolor]{background:transparent}
+        .osr-tw tr.Cl1,.osr-tw tr[bgcolor="white" i]{background:rgba(45,212,167,.10)!important}
+        .osr-tw tr.Cl2,.osr-tw tr[bgcolor="#FF9D9D" i]{background:rgba(248,113,113,.20)!important}
+        .osr-tw tr.Cl3,.osr-tw tr[bgcolor="#BA75FF" i]{background:rgba(167,139,250,.22)!important}
+        .osr-tw tr.Cl4,.osr-tw tr[bgcolor="#DBDBDB" i]{background:rgba(148,163,184,.16)!important}
+        .osr-legend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;font-size:12px;color:var(--muted)}
+        .osr-legend span{padding:2px 12px;border-radius:99px;border:1px solid var(--line)}
+        .osr-legend .p{background:rgba(45,212,167,.10)}.osr-legend .a{background:rgba(248,113,113,.20)}
+        .osr-legend .l{background:rgba(167,139,250,.22)}.osr-legend .n{background:rgba(148,163,184,.16)}
+        .osr-rep{overflow:auto;max-height:560px;padding:0}
+        .osr-rep table{border-collapse:collapse;width:auto;font-size:13px;color:var(--text)}
+        .osr-rep td,.osr-rep th{padding:6px 12px;border:1px solid var(--line)!important;white-space:nowrap;color:var(--text)}
+        .osr-rep [bgcolor]{background:var(--card2)!important}
+        .osr-print{background:#fff;border-radius:8px;padding:4px 6px;display:inline-block;line-height:0}
+        .osr-paper,.osr-paper *{color:#111!important}
+        .osr-paper th,.osr-paper td{background:transparent!important;border-color:#999!important}
+
+        /* ---------- Login-management pages ---------- */
+        .osr-hero{max-width:640px;margin:28px auto;text-align:center}
+        .osr-hero-ic{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:rgba(45,212,167,.12)}
+        .osr-hero .osr-h{font-size:20px;margin-bottom:8px}
+        .osr-hero p{color:var(--muted);margin:0 auto 16px;max-width:480px}
+        .osr-hero .btn{padding:11px 28px;font-size:15px}
+        .osr-hero .osr-msg{display:block;margin-top:14px}
+        .osr-warn{margin:0 auto 20px;max-width:480px;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);color:#fcd34d;text-align:left}
+        .osr-hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+        .osr-hub a{display:block;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);color:var(--text)!important;text-decoration:none;transition:border-color .2s,transform .2s}
+        .osr-hub a:hover{border-color:var(--accent);transform:translateY(-2px)}
+        .osr-hub i{font-style:normal;font-size:28px}
+        .osr-hub b{display:block;margin:8px 0 2px;font-size:15px}
+        .osr-hub small{color:var(--muted)}
+        .osr-wiz{max-width:560px}
+        .osr-wiz table{width:100%}
+        .osr-wiz td,.osr-wiz th{padding:7px 4px;color:var(--text);text-align:left}
+        .osr-wiz label{color:var(--text)}
+        .osr-wiz input[type=text],.osr-wiz input[type=password]{width:100%;height:42px;padding:0 12px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;outline:none}
+        .osr-wiz input[type=text]:focus,.osr-wiz input[type=password]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,212,167,.18)}
+        .osr-wiz input[type=submit]{height:42px;padding:0 22px;border:0;border-radius:10px;background:var(--accent);color:#06251d;font-weight:700;cursor:pointer}
+        .osr-wiz input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;vertical-align:middle}
+        .osr-wiz span[style*="color:Red"],.osr-wiz span[style*="color:red"]{color:#fca5a5!important}
+
+        /* ---------- Student pages ---------- */
+        .osr-sec{grid-column:1/-1;margin-top:8px;padding-bottom:4px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+        .osr-sec:first-child{margin-top:0}
+        .osr-form-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+        .osr-btn-sm{display:inline-block;padding:4px 14px;border:1px solid var(--line);border-radius:8px;color:var(--accent2);text-decoration:none}
+        .osr-btn-sm:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+        .osr-tw .form-control{min-width:110px}
+        .osr-scroll .table>thead>tr>th{position:sticky;top:0;z-index:1}
+        .osr-prof{display:flex;align-items:center;gap:18px}
+        .osr-prof img{width:96px;height:96px;object-fit:cover;border-radius:50%}
+        .osr-prof b{font-size:18px}
+        .osr-cmp .table>tbody>tr>td:first-child{width:28%;color:var(--muted);font-weight:600}
+        .osr-cmp .osr-g td{padding:8px 14px;background:rgba(45,212,167,.08);color:var(--accent)!important;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+        .osr-cmp tr.osr-diff td:last-child{background:rgba(251,191,36,.14);font-weight:600}
+        .osr-photo{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px}
+        .osr-photo img{width:100px;height:120px;object-fit:cover;border-radius:10px}
+        .osr-stc{display:grid;grid-template-columns:140px 1fr;gap:18px}
+        .osr-stc .osr-no{font-weight:700;color:var(--accent);margin-bottom:6px}
+        @media(max-width:700px){.osr-stc{grid-template-columns:1fr}.osr-prof{flex-direction:column;text-align:center}}
+
+        /* ---------- Message pages ---------- */
+        .osr-split{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start;margin-bottom:0}
+        .osr-split>.osr-card{margin-bottom:18px}
+        .osr-info{margin-bottom:16px;padding:12px 16px;border-radius:10px;background:rgba(96,165,250,.10);border:1px solid rgba(96,165,250,.35);color:#bcd6fb}
+        .osr-info b{color:#fff}
+        .osr-msglist{max-height:360px;overflow:auto;display:grid;gap:8px;margin-top:12px}
+        .osr-msgitem{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;transition:border-color .15s}
+        .osr-msgitem:hover{border-color:var(--accent)}
+        .MSGMASTER{display:block;color:var(--text);font-weight:400;cursor:pointer}
+        .osr-count{font-size:12px;color:var(--muted)}
+        .osr-count span{color:var(--accent);font-weight:700}
+        @media(max-width:1000px){.osr-split{grid-template-columns:1fr}}
+
+
+        /* ---------- Student / parent panel ---------- */
+        .osr-me{display:none;align-items:center;gap:12px;padding:12px;margin:4px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:#e6ecf8;font-size:13px}
+        .osr-me img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+        .osr-ticons{display:flex;gap:10px;margin-left:auto}
+        .osr-ticons+.osr-user{margin-left:0}
+        .osr-tic{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);font-size:16px}
+        .osr-tic .b{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+        .osr-tic .b:empty{display:none}
+        .osr-uname{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .osr-user img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+        .osr-user img:not([src]){display:none}
+        .osr-menu a.glyphicon{top:0}
+
+        .pd-hero{position:relative;overflow:hidden;display:flex;gap:24px;align-items:center;padding:26px 28px;margin-bottom:16px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,#0e2c2a 0%,#12342f 38%,#172a4a 100%)}
+        .pd-hero::after{content:"";position:absolute;right:-70px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,167,.32),transparent 70%);pointer-events:none}
+        .pd-hero::before{content:"";position:absolute;left:38%;bottom:-90px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.22),transparent 70%);pointer-events:none}
+        .pd-photo{flex:none;position:relative;z-index:1}
+        .pd-photo img{width:108px;height:108px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:var(--card2);display:block}
+        .pd-who{position:relative;z-index:1}
+        .pd-hi{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+        .pd-who h2{margin:2px 0 10px;font-size:28px;font-weight:700;color:#fff}
+        .pd-chips span{display:inline-block;margin:0 8px 6px 0;padding:4px 14px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dbe7ff;font-size:13px}
+        .pd-more a{color:var(--accent)!important;text-decoration:none;float:none!important;padding:0!important}
+        .pd-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:6px}
+        .pd-i{display:flex;gap:12px;align-items:center;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+        .pd-i i{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:rgba(255,255,255,.06)}
+        .pd-i small{display:block;color:var(--muted);font-size:12px}
+        .pd-i b{font-weight:600;word-break:break-word}
+        .pd-i.wide{grid-column:span 2}
+        .pd-h{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:15px;font-weight:600;color:var(--text)}
+        .pd-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+        .pd-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+        .pd-q a{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:14px;color:#fff!important;text-decoration:none;background:linear-gradient(135deg,var(--c1),var(--c2));transition:transform .2s,box-shadow .2s}
+        .pd-q a:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.35);text-decoration:none}
+        .pd-q i{font-style:normal;font-size:26px;line-height:1}
+        .pd-q b{font-size:14px;font-weight:600}
+        .pd-stack{display:grid;gap:16px;align-content:start}
+        .pd-quote{padding-left:14px;border-left:3px solid var(--accent);font-size:16px;font-style:italic;line-height:1.6;color:#dbe7ff}
+        .pd-scroll{max-height:300px;overflow:auto}
+        .pd-gen,.pd-gen *{color:var(--text)}
+        .pd-gen a{color:var(--accent2)!important}
+        .pd-gen img{border-radius:50%;object-fit:cover}
+        .pd-news{overflow:hidden}
+        #newsNotice{width:100%!important}
+        .pd-news ul{list-style:none;margin:0;padding:0}
+        .pd-news li{padding:8px 0;border-bottom:1px solid var(--line)}
+        .pd-news .newsnotice,.pd-news .news-right{background:transparent!important;color:var(--text)!important;border:0!important}
+        .pd-news a{color:var(--accent2)!important}
+        .pd-news b,.pd-news span{color:inherit!important}
+        .pd-cal{width:100%!important;border-collapse:collapse!important;border:1px solid var(--line)!important;border-radius:10px;overflow:hidden}
+        .pd-cal td{text-align:center;padding:7px 2px!important;border:0!important}
+        .pd-cal a{text-decoration:none}
+        .pd-cal td[style*="background-color:Blue"]{background:linear-gradient(135deg,#0ea5e9,#2563eb)!important;border-radius:8px}
+        .pd-cal td[style*="background-color:Blue"] a{color:#fff!important;font-weight:700}
+        .pd-cal select,.pd-cal input{min-width:0}
+        #tooltip{position:absolute;width:500px;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;color:#232523;background-color:#fde68a;visibility:hidden;z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+        @media(max-width:860px){.osr-me{display:flex}.osr-ticons{margin-left:auto}.osr-uname{display:none}.osr-user span.osr-uname{display:none}}
+        @media(max-width:700px){.pd-hero{flex-direction:column;text-align:center;padding:22px 16px}.pd-i.wide{grid-column:auto}}
+
+        /* ---------- Parent inner pages ---------- */
+        .accordionHeader,.accordionHeaderSelected{width:100%;margin-top:8px;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);cursor:pointer;font-weight:600}
+        .accordionHeaderSelected{background:rgba(45,212,167,.14);border-color:var(--accent);color:var(--accent)}
+        .accordionContent{width:100%;padding:14px;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--card);color:var(--text)}
+        .href{color:var(--accent2)!important;font-weight:600;text-decoration:none}
+        .osr-card span[style*="color:Red"],.osr-card span[style*="color:red"]{color:#fca5a5!important}
+
+        /* ---------- Mail and Q&A cards ---------- */
+        .osr-mail{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:start}
+        .osr-mail-av img,.osr-qa-av img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+        .osr-mail-sub{font-size:15px;font-weight:600;color:var(--text)}
+        .osr-mail-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px;color:var(--muted);font-size:13px}
+        .osr-mail-body{margin-top:10px;word-break:break-word}
+        .osr-mail-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+        .osr-qa{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px}
+        .osr-qmeta{color:var(--muted);font-size:13px}
+        .osr-qbody{margin:6px 0 14px;font-size:15px;word-break:break-word}
+        .osr-ans{margin:10px 0 0 0;padding:12px;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--bg)}
+        .osr-ans .osr-qa{grid-template-columns:48px minmax(0,1fr)}
+        .osr-ans .osr-qa-av img{width:40px;height:40px}
+        @media(max-width:700px){.osr-mail{grid-template-columns:56px minmax(0,1fr)}.osr-mail-side{grid-column:1/-1;flex-direction:row;align-items:center}.osr-qa{grid-template-columns:48px minmax(0,1fr)}}
+
+        /* ---------- Responsive ---------- */
+        @media(max-width:1000px){.d-8,.d-6,.d-4{grid-column:span 12}}
+        @media(max-width:860px){
+            .osr-side{transform:translateX(-100%)}
+            .osr-open .osr-side{transform:none}
+            .osr-open .osr-ov{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1025}
+            .osr-main{margin-left:0}
+            .osr-burger{display:block}
+            .osr-top{padding:10px 14px}
+            .osr-content{padding:14px}
+            .osr-user span{display:none}
+            .osr-user>button{padding:4px}
+        }
+        </style>
+</head>
+<body class="osr">
+    <form id="form1" runat="server">
+        <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
+
+        <aside class="osr-side" id="osrSide">
+            <div class="osr-logo"><img src="/images/OsrNetCare1.png" alt="logo" /> <span>OsrStudentCare</span></div>
+            <nav class="osr-nav">
+                <div class="osr-me">
+                    <asp:Image ID="imgsmal" runat="server" alt="" />
+                    <div>
+                        <asp:Label ID="lblsmallname" runat="server" Text=""></asp:Label><br />
+                        <a href="/Student/Change-Password.aspx">Change Password</a>
+                    </div>
+                </div>
+                <a href="/Student/Default.aspx">🏠 Dashboard</a>
+                <div class="osr-grp"><button type="button">📚 Academic</button><div class="osr-sub">
+                    <a href="/Student/Activity-Calendar.aspx">Activity Calendar</a>
+                    <a href="/Student/Circuler-Display.aspx">Circulars</a>
+                    <a href="/Student/Thought.aspx">Thought</a>
+                    <a href="/Student/Assignments.aspx">Assignments</a>
+                    <a href="/Student/Class-Test.aspx">Class Test</a>
+                    <a href="/Student/Ask-Question.aspx">Ask A Question</a>
+                    <a href="/Student/See-All-Question.aspx">All Question</a>
+                    <a href="/Student/My-Question.aspx">My Question</a>
+                    <a href="/Student/Syllabus.aspx">Syllabus</a>
+                </div></div>
+                <div class="osr-grp"><button type="button">🚌 Transport</button><div class="osr-sub">
+                    <a href="/Student/Bus-Route.aspx">Bus Route</a>
+                    <a href="/Student/Track-Bus.aspx">📍 Track Bus (Live)</a>
+                </div></div>
+                <a href="/Student/Attendence.aspx">✅ Attendance</a>
+                <a href="/Student/Student-Time-Table.aspx">🗓️ Time Table</a>
+                <div class="osr-grp"><button type="button">💬 Message</button><div class="osr-sub">
+                    <a href="/Student/InboxDetails.aspx">Inbox Details</a>
+                    <a href="/Student/OutBoxDetails.aspx">OutBox Details</a>
+                    <a href="/Student/Send-Message.aspx">Send Message</a>
+                </div></div>
+                <a href="/Student/All-Notice.aspx">📢 News Notice</a>
+            </nav>
+        </aside>
+        <div class="osr-ov" id="osrOv"></div>
+
+        <div class="osr-main">
+            <header class="osr-top">
+                <button type="button" class="osr-burger" id="osrBurger" aria-label="Menu">☰</button>
+                <h1 class="osr-title">
+                    <asp:ContentPlaceHolder ID="header" runat="server"></asp:ContentPlaceHolder>
+                </h1>
+                <div class="osr-ticons">
+                    <div class="osr-tic" title="Circulars">👤<asp:Label ID="lblCarculer" runat="server" Text="" CssClass="b"></asp:Label></div>
+                    <div class="osr-tic" title="Messages">✉️<asp:Label ID="lblmsgdata" runat="server" Text="" CssClass="b"></asp:Label></div>
+                </div>
+                <div class="osr-user">
+                    <button type="button" id="osrUserBtn">
+                        <asp:Image ID="imgphoto" runat="server" alt="" />
+                        <span class="osr-uname"><asp:Label ID="lblstudentName" runat="server" Text="."></asp:Label> ▾</span>
+                    </button>
+                    <div class="osr-menu" id="osrMenu">
+                        <asp:Label runat="server" ID="lblprofile"></asp:Label>
+                        <a href="/Student/Change-Password.aspx">Change Password</a>
+                        <asp:LoginStatus ID="lgnSts" runat="server" LogoutPageUrl="/Default.aspx" />
+                    </div>
+                </div>
+            </header>
+
+            <main class="osr-content">
+                <asp:ContentPlaceHolder ID="ContentStudent" runat="server"></asp:ContentPlaceHolder>
+            </main>
+        </div>
+    </form>
+
+    <script src="/js/jquery-1.11.1.min.js"></script>
+    <script src="/js/jquery-migrate-1.2.1.min.js"></script>
+    <script src="/js/bootstrap.min.js"></script>
+    <script src="/js/modernizr.min.js"></script>
+    <script src="/js/jquery.sparkline.min.js"></script>
+    <script src="/js/toggles.min.js"></script>
+    <script src="/js/retina.min.js"></script>
+    <script src="/js/jquery.cookies.js"></script>
+    <script src="/js/select2.min.js"></script>
+    <script src="/js/jquery.validate.min.js"></script>
+    <script src="/js/custom.js"></script>
+
+    <script>
+        jQuery(document).ready(function () {
+            "use strict";
+            jQuery(".select2").select2({ width: '100%', minimumResultsForSearch: -1 });
+            jQuery("#basicForm,#basicForm3,#basicForm4").validate({
+                highlight: function (el) { jQuery(el).closest('.form-group').removeClass('has-success').addClass('has-error'); },
+                success: function (el) { jQuery(el).closest('.form-group').removeClass('has-error'); }
+            });
+            jQuery("#basicForm2").validate({ errorLabelContainer: jQuery("#basicForm2 div.error") });
+        });
+
+        // ----- Sidebar: accordion, active link, mobile toggle, user menu -----
+        (function () {
+            var body = document.body;
+            var grps = document.querySelectorAll('.osr-grp > button');
+            for (var i = 0; i < grps.length; i++) {
+                grps[i].onclick = function () { this.parentNode.classList.toggle('open'); };
+            }
+            // current page ko highlight karo aur uska group khol do
+            var path = location.pathname.toLowerCase(), full = path + location.search.toLowerCase();
+            var links = document.querySelectorAll('.osr-nav a'), hit = null;
+            for (var j = 0; j < links.length; j++) {
+                var h = links[j].getAttribute('href').toLowerCase();
+                if (h === full) { hit = links[j]; break; }
+                if (!hit && h.split('?')[0] === path) hit = links[j];
+            }
+            if (hit) {
+                hit.classList.add('on');
+                if (hit.parentNode.parentNode.classList.contains('osr-grp')) hit.parentNode.parentNode.classList.add('open');
+            }
+            document.getElementById('osrBurger').onclick = function () { body.classList.toggle('osr-open'); };
+            document.getElementById('osrOv').onclick = function () { body.classList.remove('osr-open'); };
+            var menu = document.getElementById('osrMenu');
+            document.getElementById('osrUserBtn').onclick = function (e) { e.stopPropagation(); menu.classList.toggle('show'); };
+            document.onclick = function () { menu.classList.remove('show'); };
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+﻿Imports System.Data
+Imports System.Data.SqlClient
+Partial Class PrincipalDetails_OutBoxDetails
+    Inherits System.Web.UI.Page
+    Public pageNo As Integer
+
+    Public Sub GetDataInRepeater()
+        Try
+
+            Dim IDSett As New DataSet
+            Dim objBlogCodes As New clsCommon()
+            Dim NoOFRows As Integer = 10
+            Dim NoOfCounter As Integer = 6
+            IDSett = objBlogCodes.GetMessages_ForStudents_sent(User.Identity.Name)
+            'IDSett = objBlogCodes.GetAllGroupNo()
+            Dim DView As DataView
+            DView = New DataView(IDSett.Tables(0))
+            Dim PDSource As New PagedDataSource()
+            PDSource.DataSource = DView
+            PDSource.AllowPaging = True
+            PDSource.PageSize = NoOFRows
+            Dim curPage As Integer
+            If Not IsNothing(Request.QueryString("Page")) Then
+                curPage = Convert.ToInt32(Request.QueryString("Page"))
+                pageNo = curPage
+            Else
+                curPage = 1
+                pageNo = 1
+            End If
+            PDSource.CurrentPageIndex = curPage - 1
+            TotalRec.Text = " <i>Total Messages: " & IDSett.Tables(0).Rows.Count & "</i>"
+            lblPageCountTop.Text = objBlogCodes.BuildPager(IDSett.Tables(0).Rows.Count, curPage, NoOfCounter, NoOFRows)
+            objBlogCodes.CloseConnection()
+            Repeater1.DataSource = PDSource
+            Repeater1.DataBind()
+
+        Catch ex As Exception
+
+        End Try
+
+    End Sub
+
+    Protected Sub Repeater1_ItemDataBound(ByVal sender As Object, ByVal e As System.Web.UI.WebControls.RepeaterItemEventArgs) Handles Repeater1.ItemDataBound
+        Try
+
+            Dim DS As New DataSet
+            Dim objBlogCodes As New clsCommon
+
+            Dim Printmsg As ImageButton = DirectCast(e.Item.FindControl("ImageButton1"), ImageButton)
+            Dim PicS As Label = DirectCast(e.Item.FindControl("LBLImageSender"), Label)
+            Dim PicR As Label = DirectCast(e.Item.FindControl("LBLImageReceiver"), Label)
+            Dim LBLSub As Label = DirectCast(e.Item.FindControl("LBLSubject"), Label)
+            Dim LBLdt As Label = DirectCast(e.Item.FindControl("LBLDate"), Label)
+            Dim LBLTo As Label = DirectCast(e.Item.FindControl("LBLTo"), Label)
+            Dim LBLFrom As Label = DirectCast(e.Item.FindControl("LBLFrom"), Label)
+            Dim LBLMsgbody As Label = DirectCast(e.Item.FindControl("LBLBody"), Label)
+            Dim LBLReadingDT As Label = DirectCast(e.Item.FindControl("LBLReadingDT"), Label)
+
+            Dim rv As DataRowView = DirectCast(e.Item.DataItem, DataRowView)
+
+            If rv.Row("Isread").ToString() = "0" Then
+                LBLSub.Text = "<b>Subject :" & rv.Row("Subject").ToString & "</b>"
+                LBLdt.Text = "<b>Dated : " & rv.Row("CreatedOn").ToString & "</b>"
+                LBLTo.Text = "<b>To :" & rv.Row("ToName").ToString & "</b>"
+                LBLFrom.Text = "<b>From :" & rv.Row("FromName").ToString & "</b>"
+                LBLMsgbody.Text = rv.Row("body").ToString
+                'LBLReadingDT.Text = "<b><font color=red>Message is unread till now</font></b>"
+                Printmsg.Visible = True
+            Else
+                LBLSub.Text = "Subject :" & rv.Row("Subject").ToString
+                LBLdt.Text = "Dated : " & rv.Row("CreatedOn").ToString
+                LBLTo.Text = "To :" & rv.Row("ToName").ToString
+                LBLFrom.Text = "From :" & rv.Row("FromName").ToString
+                LBLMsgbody.Text = rv.Row("body").ToString
+                LBLReadingDT.Text = "Reading Date :" & rv.Row("ReadOn").ToString
+                Printmsg.Visible = True
+            End If
+
+
+            PicS.Text = "<center><img src='/StdImages/Thumb/" & GetImageFromUserID(rv.Row("FromID").ToString) & "' border=0/></center>"
+            PicR.Text = "<center> <img src='/StdImages/Thumb/" & GetImageFromUserID(rv.Row("ToID").ToString) & "' border=0/></center>"
+
+        Catch ex As Exception
+
+        End Try
+
+
+    End Sub
+    Public Function GetImageFromUserID(ByVal UserId As String) As String
+        Try
+
+            Dim Role As String
+            Dim obj As New clsCommon
+            Role = obj.GetRoleName(UserId)
+            GetImageFromUserID = obj.GetImageNameOfUser(UserId, Role)
+            obj.CloseConnection()
+
+        Catch ex As Exception
+
+        End Try
+    End Function
+
+
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        If IsPostBack <> True Then
+
+            GetDataInRepeater()
+        End If
+    End Sub
+End Class
